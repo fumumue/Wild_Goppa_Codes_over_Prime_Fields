@@ -10,6 +10,7 @@
 #include <math.h>
 #include <assert.h>
 #include <x86intrin.h> // SIMD命令を使用するためのヘッダファイル
+#include "csprng.h"
 
 #include "global-p.h"
 #include "struct.h"
@@ -31,17 +32,17 @@ ginit(void)
     printf("in ginit\n");
 
     g[K] = 1;          // xor128();
-    g[0] = rand() % N; // or N
-    k = rand() % (K - 1);
+    g[0] = csprng_bounded_or_die((uint32_t)N); // or N
+    k = csprng_bounded_or_die((uint32_t)(K - 1));
     if (k > 0)
     {
         while (count < k)
         {
             printf("in whule\n");
-            j = rand() % (K);
+            j = csprng_bounded_or_die((uint32_t)K);
             if (j < K && j > 0 && g[j] == 0)
             {
-                g[j] = rand() % N; // or N;
+                g[j] = csprng_bounded_or_die((uint32_t)N); // or N;
                 count++;
             }
         }
@@ -312,7 +313,7 @@ vec mkpol2(int s){
     vec a={0};
     int i;
     for(i=0;i<s;i++)
-    a.x[i]=rand()%N;
+    a.x[i]=csprng_bounded_or_die((uint32_t)N);
 a.x[s]=1;
 
 return a;
@@ -1357,11 +1358,11 @@ void mkerr(unsigned short *z1, int num)
 
     while (j < num)
     {
-        l = rand() % (N - 1);
+        l = csprng_bounded_or_die((uint32_t)(N - 1));
         // printf ("l=%d\n", l);
         if (0 == z1[l] && l > 0)
         {
-            z1[l] = 2; //rand()%N;
+            z1[l] = 2; //csprng_bounded_or_die((uint32_t)N);
             // printf("l=%d\n", l);
             if(z1[l]>0)
             j++;
@@ -2149,7 +2150,6 @@ int main()
     int i, u = 0;
     unsigned short s[K + 1] = {0}, z1[N] = {0};
     
-    srand(clock());
 
     vec v = {0}, x = mkpol2(15),r1=mkpol2(12),r2=mkpol2(12),m={1,2,3,4,5,6,7,8},I={1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1};
     OP f = {0},y={0};
@@ -2227,7 +2227,7 @@ int main()
         memset(z1, 0, sizeof(z1));
          //mkerr(z1, T);    // generate error vector
          for (int i = 0; i < T; i++)
-            z1[i] = rand()%N;
+            z1[i] = csprng_bounded_or_die((uint32_t)N);
         
         /*    
         z1[1] = 2;
