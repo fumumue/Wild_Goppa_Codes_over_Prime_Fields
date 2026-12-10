@@ -387,7 +387,6 @@ v2a(oterm a)
             return j - 1;
         }
     }
-    csprng_close();
     return 0;
 }
 
@@ -2288,5 +2287,6 @@ int main()
 
         break;
     }
+    csprng_close();
     return 0;
 }
