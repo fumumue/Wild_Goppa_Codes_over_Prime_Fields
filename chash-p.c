@@ -1,3 +1,4 @@
+#include "csprng.h"
 #include <stdio.h>
 #include <time.h>
 #include <stdlib.h>
@@ -134,7 +135,7 @@ a3:
           do
           {
             // printf("-----------------------\n");
-            kk = rand() % NN;
+            kk = csprng_bounded_or_die((uint32_t)NN);
           } while (x[j][kk] >= 0);
 
           pko = kk;
@@ -152,7 +153,7 @@ a3:
             do
             {
               // printf("bb");
-              k = rand() % NN;
+              k = csprng_bounded_or_die((uint32_t)NN);
             } while (k == pko);
             for (l = 0; l < NN; l++)
             {
@@ -168,7 +169,7 @@ a3:
         {
           do
           {
-            kk = rand() % NN;
+            kk = csprng_bounded_or_die((uint32_t)NN);
             // printf("cc");
           } while (kk == pko);
 
@@ -176,7 +177,7 @@ a3:
           {
             flg2 = 0;
 
-            k = rand() % NN;
+            k = csprng_bounded_or_die((uint32_t)NN);
             for (l = 0; l < NN; l++)
             {
               if (x[j][l] == k)
@@ -210,7 +211,7 @@ a3:
             }
           }
           while (x[j][kk] > -1)
-            kk = rand() % NN;
+            kk = csprng_bounded_or_die((uint32_t)NN);
           if (k != pko)
             kk = k;
           count++;
@@ -218,13 +219,13 @@ a3:
         }
         else if (flg2 == 1 || kk == k)
         {
-          kk = rand() % NN;
+          kk = csprng_bounded_or_die((uint32_t)NN);
 
           do
           {
             flg2 = 0;
             // printf("ff");
-            k = rand() % NN;
+            k = csprng_bounded_or_die((uint32_t)NN);
             for (ll = 0; ll < NN; ll++)
             {
               if (x[j][ll] == k)
@@ -416,7 +417,7 @@ void merge_rand(unsigned short *a, int n)
   // srand(clock());
   memset(a, 0, sizeof(unsigned short));
   for (i = 0; i < n; i++)
-    a[i] = rand() % 65536;
+    a[i] = csprng_bounded_or_die(65536U);
 
   for (i = 0; i < n; i++)
   {
@@ -447,7 +448,7 @@ void random_shuffle(unsigned short *array, size_t size)
   for (size_t i = size; i > 1; --i)
   {
     size_t a = i - 1;
-    size_t b = rand() % i;
+    size_t b = csprng_bounded_or_die((uint32_t)i);
     SWAP(int, array[a], array[b]);
   }
 }
@@ -457,7 +458,7 @@ void rr(heme2 *array, size_t size)
   for (size_t i = size; i > 1; --i)
   {
     size_t a = i - 1;
-    size_t b = rand() % i;
+    size_t b = csprng_bounded_or_die((uint32_t)i);
     SWAP(int, array[a].p, array[b].p);
   }
 }
@@ -476,19 +477,10 @@ void print_array(const unsigned short *array, size_t size)
   printf("\n");
 }
 
+/* Compatibility wrapper: return a CSPRNG value, not the old xorshift output. */
 unsigned long xor128(void)
 {
-  unsigned int a = 0;
-
-  static unsigned long x = 123456789, y = 362436069, z = 521288629, w = 88675123;
-  unsigned long t;
-
-  a = rand();
-  t = x ^ (a << 11);
-  a = y;
-  y = z;
-  z = w;
-  return (w = (w ^ (w >> 19)) ^ (t ^ (t >> 8)));
+  return (unsigned long)csprng_u32_or_die();
 }
 
 void seed(void)
@@ -503,7 +495,6 @@ void seed(void)
   /*
    * 乱数の初期化
    */
-  srand(clock() + time(&t));
 
   /*
    * 乱数生成とパスワードの生成
@@ -515,7 +506,7 @@ void seed(void)
       k = i * 2 + j;
       do
       {
-        rnd = rand();
+        rnd = (int)csprng_bounded_or_die(65536U);
         password[k] = str[i] + rnd;
       } while (!isalnum(password[k]));
     }
