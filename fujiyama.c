@@ -387,6 +387,7 @@ v2a(oterm a)
             return j - 1;
         }
     }
+    csprng_close();
     return 0;
 }
 
@@ -2147,6 +2148,12 @@ int forney_error_value(ymo t, int error_pos, int deg_f) {
 
 int main()
 {
+    if (csprng_init() != 0)
+    {
+        perror("csprng_init");
+        return EXIT_FAILURE;
+    }
+
     int i, u = 0;
     unsigned short s[K + 1] = {0}, z1[N] = {0};
     
