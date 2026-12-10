@@ -1,3 +1,4 @@
+#include "csprng.h"
 //
 // (over finite field) Gauss-Jordan法による逆行列
 //
@@ -30,9 +31,7 @@
 void rp(unsigned short *a)
 {
   int i, j, x;
-  time_t t;
 
-  srand(clock() + time(&t));
 
   for (i = 0; i < DEG; i++)
   {
@@ -41,7 +40,7 @@ void rp(unsigned short *a)
   for (i = 0; i < DEG - 2; i++)
   {
     // rand from i+1 to F-1
-    j = (rand() % (DEG - 1 - i)) + i + 1;
+    j = (csprng_bounded_or_die((uint32_t)(DEG - 1 - i))) + i + 1;
 
     // swap a[i] and a[j]
     x = a[j];
@@ -214,7 +213,7 @@ int matinv(MTX a, MTX *inv, int n)
   {
     for (j = 0; j < n; j++)
     {
-      //a.x[i][j] = rand() % N;
+      //a.x[i][j] = csprng_bounded_or_die((uint32_t)N);
       printf("%d,", a.x[i][j]);
     }
     printf("\n");
@@ -386,7 +385,7 @@ lab:
   {
     for (j = 0; j < n; j++)
     {
-      a.x[i][j] = rand() % N;
+      a.x[i][j] = csprng_bounded_or_die((uint32_t)N);
       printf("%d,", a.x[i][j]);
     }
     printf("\n");
