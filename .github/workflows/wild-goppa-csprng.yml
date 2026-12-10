@@ -1,0 +1,22 @@
+name: Wild Goppa CSPRNG build
+
+on:
+  push:
+    branches:
+      - feature/csprng-rand-replacement
+  workflow_dispatch:
+
+jobs:
+  build-and-smoke-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: gcc -O2 -std=c99 -Wall -Wextra fujiyama.c csprng.c -lm -o wild_goppa
+      - name: Run smoke test
+        run: |
+          timeout 30s ./wild_goppa > run.log 2>&1
+          status=$?
+          cat run.log
+          test "$status" -eq 0
