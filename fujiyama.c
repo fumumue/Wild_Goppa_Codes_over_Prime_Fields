@@ -10,11 +10,11 @@
 #include <math.h>
 #include <assert.h>
 #include <x86intrin.h> // SIMD命令を使用するためのヘッダファイル
-#include "csprng.h"
 
 #include "global-p.h"
 #include "struct.h"
 #include "chash-p.c"
+#include "csprng.c"
 
 #define SEPARABLE 0
 #define MATRIX_SIZE 16
@@ -1385,7 +1385,7 @@ OP synd(unsigned short zz[], int kk)
         // #pragma omp parallel num_threads(16)
         for (j = 0; j < N; j++)
         {
-            s = (s + (zz[j] * mat[j][i])) % N;
+            s = (s + (zz[j] * ma[j][i])) % N;
         }
         syn[i] = s;
         // printf ("syn%d,", syn[i]);
@@ -2223,9 +2223,16 @@ int main()
 
     // resl(v,x);
     // exit(1);
+    vec h,xx,yy,e,r1,r2;
 
     mkd(f, K, 0, K);
-
+    mkerr(h.x,400);
+    mkerr(r1.x,40);
+    mkerr(r2.x,40);
+    mkerr(e.x,40);
+    mkerr(xx.x,40);
+    mkerr(yy.x,40);
+    
     while (1)
     {
         // for(i=0;i<T;i++)
