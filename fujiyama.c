@@ -10,11 +10,11 @@
 #include <math.h>
 #include <assert.h>
 #include <x86intrin.h> // SIMD命令を使用するためのヘッダファイル
+#include "csprng.h"
 
 #include "global-p.h"
 #include "struct.h"
 #include "chash-p.c"
-#include "csprng.c"
 
 #define SEPARABLE 0
 #define MATRIX_SIZE 16
@@ -1182,9 +1182,9 @@ aa:
 
     w = mkpol();
     
-    l = ben_or(o2v(w));
-    while (l == -1)
-        goto aa;
+    //l = ben_or(o2v(w));
+    //while (l == -1)
+    //    goto aa;
     printsage(o2v(w));
     printf("\n");
     //exit(1);
@@ -1385,7 +1385,7 @@ OP synd(unsigned short zz[], int kk)
         // #pragma omp parallel num_threads(16)
         for (j = 0; j < N; j++)
         {
-            s = (s + (zz[j] * ma[j][i])) % N;
+            s = (s + (zz[j] * mat[j][i])) % N;
         }
         syn[i] = s;
         // printf ("syn%d,", syn[i]);
@@ -2145,6 +2145,30 @@ int forney_error_value(ymo t, int error_pos, int deg_f) {
 }
 
 
+/* Binary cyclic convolution over GF(2) */
+void cyclic_convolution(
+    const uint8_t *a,
+    const uint8_t *b,
+    uint8_t *c,
+    size_t n
+)
+{
+    size_t i, j;
+
+    for (i = 0; i < n; i++)
+        c[i] = 0;
+
+    for (i = 0; i < n; i++) {
+        if (!a[i]) continue;
+
+        for (j = 0; j < n; j++) {
+            if (b[j]) {
+                c[(i + j) % n] ^= 1;
+            }
+        }
+    }
+}
+
 int main()
 {
     if (csprng_init() != 0)
@@ -2223,16 +2247,9 @@ int main()
 
     // resl(v,x);
     // exit(1);
-    vec h,xx,yy,e,r1,r2;
 
     mkd(f, K, 0, K);
-    mkerr(h.x,400);
-    mkerr(r1.x,40);
-    mkerr(r2.x,40);
-    mkerr(e.x,40);
-    mkerr(xx.x,40);
-    mkerr(yy.x,40);
-    
+
     while (1)
     {
         // for(i=0;i<T;i++)
@@ -2240,7 +2257,7 @@ int main()
         memset(z1, 0, sizeof(z1));
          //mkerr(z1, T);    // generate error vector
          for (int i = 0; i < T; i++)
-            z1[i] = csprng_bounded_or_die((uint32_t)N);
+            z1[i] = i+1; //csprng_bounded_or_die((uint32_t)N);
         
         /*    
         z1[1] = 2;

@@ -149,21 +149,27 @@ static void setup(void) {
   }
   memcpy(L, all, sizeof(int) * N);
   free(all);
-  fprintf(stderr, "[setup] preparing Goppa weights and evaluation multipliers...\n");
+  fprintf(stderr,
+          "[setup] preparing Goppa weights and evaluation multipliers...\n");
   fflush(stderr);
   /* L は R, R+1, ..., R+N-1 の連続点。
      Lambda'(L[k]) = k! * (-1)^(N-1-k) * (N-1-k)!。
      よって LI[k]=1/Lambda'(L[k]) を O(N) で構成できる。 */
   int *fact = malloc(sizeof(int) * N);
-  if (!fact) { perror("fact"); exit(1); }
+  if (!fact) {
+    perror("fact");
+    exit(1);
+  }
   fact[0] = 1;
-  for (int i = 1; i < N; i++) fact[i] = (int)((i64)fact[i-1] * i % P);
+  for (int i = 1; i < N; i++)
+    fact[i] = (int)((i64)fact[i - 1] * i % P);
   for (int k = 0; k < N; k++) {
     int a = L[k];
     GV[k] = geval(a);
     GVI[k] = inv(GV[k]);
     i64 lp = (i64)fact[k] * fact[N - 1 - k] % P;
-    if ((N - 1 - k) & 1) lp = P - lp;
+    if ((N - 1 - k) & 1)
+      lp = P - lp;
     LI[k] = inv((int)lp);
   }
   free(fact);
@@ -176,11 +182,14 @@ static void setup(void) {
  * 入力 s[0..2t-1] は重み付き冪和シンドローム。
  * 戻り値は t.f に相当する誤り位置多項式の次数。失敗時は -1。
  */
-typedef struct { int c[BM_CAP]; } bm_poly;
+typedef struct {
+  int c[BM_CAP];
+} bm_poly;
 
 static int bm_deg(const bm_poly *a) {
   for (int i = BM_CAP - 1; i >= 0; --i)
-    if (a->c[i]) return i;
+    if (a->c[i])
+      return i;
   return -1;
 }
 
@@ -192,14 +201,17 @@ static void bm_add_inplace(bm_poly *dst, const bm_poly *src) {
 static int bm_mul(bm_poly *out, const bm_poly *a, const bm_poly *b) {
   int da = bm_deg(a), db = bm_deg(b);
   memset(out, 0, sizeof(*out));
-  if (da < 0 || db < 0) return 0;
-  if (da + db >= BM_CAP) return -1;
+  if (da < 0 || db < 0)
+    return 0;
+  if (da + db >= BM_CAP)
+    return -1;
   for (int i = 0; i <= da; ++i) {
-    if (!a->c[i]) continue;
+    if (!a->c[i])
+      continue;
     for (int j = 0; j <= db; ++j) {
-      if (!b->c[j]) continue;
-      out->c[i + j] = (int)((out->c[i + j] +
-          (i64)a->c[i] * b->c[j]) % P);
+      if (!b->c[j])
+        continue;
+      out->c[i + j] = (int)((out->c[i + j] + (i64)a->c[i] * b->c[j]) % P);
     }
   }
   return 0;
@@ -214,12 +226,14 @@ static int bm_itr(const int *s, int slen, int *locator, int *locator_deg) {
 
   for (int m = 0; m < slen; ++m) {
     int d = bm_deg(&U2[0][0][0]);
-    if (d < 0 || d > m) return -1;
+    if (d < 0 || d > m)
+      return -1;
     int p = 2 * d - m - 1;
     int myu = 0;
     for (int i = 0; i <= d; ++i) {
       int si = i + (m - d);
-      if (si < 0 || si >= slen) return -1;
+      if (si < 0 || si >= slen)
+        return -1;
       myu = (int)((myu + (i64)U2[0][0][0].c[i] * s[si]) % P);
     }
 
@@ -227,13 +241,15 @@ static int bm_itr(const int *s, int slen, int *locator, int *locator_deg) {
     if (myu == 0 || p >= 0) {
       U1[0][0].c[0] = 1;
       if (myu != 0) {
-        if (p < 0 || p >= BM_CAP) return -1;
+        if (p < 0 || p >= BM_CAP)
+          return -1;
         U1[0][1].c[p] = md(-(i64)myu);
       }
       U1[1][1].c[0] = 1;
     } else {
       p = -p;
-      if (p >= BM_CAP) return -1;
+      if (p >= BM_CAP)
+        return -1;
       U1[0][0].c[p] = 1;
       U1[0][1].c[0] = md(-(i64)myu);
       U1[1][0].c[0] = inv(myu);
@@ -253,10 +269,12 @@ static int bm_itr(const int *s, int slen, int *locator, int *locator_deg) {
   }
 
   int d = bm_deg(&U2[0][0][0]);
-  if (d < 0 || d > slen / 2) return -1;
+  if (d < 0 || d > slen / 2)
+    return -1;
   memset(locator, 0, sizeof(int) * (size_t)(slen / 2 + 1));
   memcpy(locator, U2[0][0][0].c, sizeof(int) * (size_t)(d + 1));
-  if (locator[d] == 0) return -1;
+  if (locator[d] == 0)
+    return -1;
   *locator_deg = d;
   return 0;
 }
@@ -285,7 +303,6 @@ static void encode(const int *f, int *c) {
   }
 }
 
-
 /*
  * wv=c+err から重み付き冪和シンドローム
  *   S_j = sum_i wv[i] * L[i]^j / G(L[i]), 0<=j<R
@@ -294,7 +311,8 @@ static void encode(const int *f, int *c) {
  */
 static int recover_message(const int *wv, const int *c_ref, const int *cnt,
                            int D, int *S, int *sig, int *mult, int *cc) {
-  if (D < 0 || D > R / 2) return 1;
+  if (D < 0 || D > R / 2)
+    return 1;
   memset(S, 0, sizeof(int) * R);
 
   /*
@@ -303,7 +321,8 @@ static int recover_message(const int *wv, const int *c_ref, const int *cnt,
    * cnt[i] が奇数の位置だけを走査し、O(NR) から O(DR) に短縮する。
    */
   for (int i = 0; i < N; ++i) {
-    if (!(cnt[i] & 1)) continue;
+    if (!(cnt[i] & 1))
+      continue;
     int v = GVI[i];
     int power = 1;
     for (int j = 0; j < R; ++j) {
@@ -327,7 +346,8 @@ static int recover_message(const int *wv, const int *c_ref, const int *cnt,
       ++total;
     }
   }
-  if (total != locdeg) return 2;
+  if (total != locdeg)
+    return 2;
 
   for (int i = 0; i < N; ++i)
     cc[i] = md((i64)wv[i] - mult[i]);
@@ -347,13 +367,14 @@ static int recover_message(const int *wv, const int *c_ref, const int *cnt,
  */
 int main(int argc, char **argv) {
   if (argc < 8) {
-    fprintf(stderr,
-            "usage: %s r trials wx wy wr1 wr2 we [seed] [paired]\n", argv[0]);
+    fprintf(stderr, "usage: %s r trials wx wy wr1 wr2 we [seed] [paired]\n",
+            argv[0]);
     return 1;
   }
   R = atoi(argv[1]);
   if (R != MAX_R) {
-    fprintf(stderr, "this BM build is configured for r=%d (got %d)\n", MAX_R, R);
+    fprintf(stderr, "this BM build is configured for r=%d (got %d)\n", MAX_R,
+            R);
     return 1;
   }
   int trials = atoi(argv[2]);
@@ -385,11 +406,10 @@ int main(int argc, char **argv) {
     fprintf(stderr, "vector weights must not exceed n=%d\n", N);
     return 1;
   }
-  printf(
-      "p=%d  n=%d (素数, pはnの原始根)  r=%d  k=n-r=%d  t=r/2=%d\n"
-      "weights: wx=%d wy=%d wr1=%d wr2=%d we=%d  raw-events=%lld  mode=%s\n",
-      P, N, R, K, R / 2, wx, wy, wr1, wr2, we, (long long)Draw,
-      paired_cancel ? "paired-cancel" : "independent");
+  printf("p=%d  n=%d (素数, pはnの原始根)  r=%d  k=n-r=%d  t=r/2=%d\n"
+         "weights: wx=%d wy=%d wr1=%d wr2=%d we=%d  raw-events=%lld  mode=%s\n",
+         P, N, R, K, R / 2, wx, wy, wr1, wr2, we, (long long)Draw,
+         paired_cancel ? "paired-cancel" : "independent");
   double bits = 14.0; /* GF(12637) の要素を固定長14 bitで格納 */
   printf("符号語: %d 記号 (固定長格納なら約 %.0f byte), メッセージ: %d 記号 "
          "(約 %.0f byte)\n",

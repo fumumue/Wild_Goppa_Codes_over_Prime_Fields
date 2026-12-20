@@ -521,9 +521,9 @@ static poly random_squarefree_g(int t)
 int main(int argc, char **argv)
 {
     P = argc > 1 ? atoi(argv[1]) : 8191;
-    int t = argc > 2 ? atoi(argv[2]) : 100;
-    int w = argc > 3 ? atoi(argv[3]) : 100;
-    int trials = argc > 4 ? atoi(argv[4]) : 100;
+    int t = argc > 2 ? atoi(argv[2]) : 260;
+    int w = argc > 3 ? atoi(argv[3]) : 260;
+    int trials = argc > 4 ? atoi(argv[4]) : 1;
     int mode = argc > 5 ? atoi(argv[5]) : 0;
     if (argc > 6)
         SIGN = atoi(argv[6]);
