@@ -1109,7 +1109,7 @@ int main(int argc, char **argv) {
   int have_m = 0, have_w = 0, have_trials = 0, have_mode = 0;
   for (int i = 1; i < argc; i++) {
     if (!strcmp(argv[i], "--help") || !strcmp(argv[i], "-h")) {
-      printf("usage: %s [m t w trials mode] [--n N] [--wild-power 2|3] "
+      printf("usage: %s [m t w trials mode] [--code 0|1] [--n N] [--wild-power 2|3] "
              "[--gtype 0|1] [--sign -1|1] [--show N] [--rate-check] [--expand "
              "qary|ternary]\n",
              argv[0]);
@@ -1117,6 +1117,7 @@ int main(int argc, char **argv) {
       printf("  mode 0: all error values 1; 1: one common unknown value in F3; "
              "2: independent values 1 or 2\n");
       printf("  --p P          prime characteristic (default 3)\n");
+      printf("  --code 0|1     code family: 0=ordinary Goppa, 1=Wild Goppa (default 0)\n");
       printf("  --n N          locator count (default min(p^m,%d))\n", MAXN);
       printf("  --wild-power 2 use s mod g^2 then lift to g^3; 3 use direct "
              "syndrome mod g^3\n");
@@ -1150,6 +1151,14 @@ int main(int argc, char **argv) {
         return 1;
       }
       p = (int)value;
+    } else if (!strcmp(argv[i], "--code") && i + 1 < argc) {
+      char *end = NULL;
+      long value = strtol(argv[++i], &end, 10);
+      if (end == argv[i] || *end != '\0' || (value != 0 && value != 1)) {
+        fprintf(stderr, "--code must be 0 (ordinary) or 1 (Wild)\n");
+        return 1;
+      }
+      code = (int)value;
     } else if (!strcmp(argv[i], "--n") && i + 1 < argc)
       nreq = atoi(argv[++i]);
     else if (!strcmp(argv[i], "--wild-power") && i + 1 < argc)
