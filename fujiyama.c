@@ -46,6 +46,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
+#include "csprng.h"
 
 static int PR = 3; // 標数 p (--p で指定。素数)
 #define MAXM 16    // 2^15 = 32768 まで (m <= 15)
@@ -861,7 +862,7 @@ static poly random_g(int t, int gtype) {
   for (;;) {
     poly g = pzero();
     for (int i = 0; i < t; i++)
-      g.c[i] = rand() % Q;
+      g.c[i] = (int)csprng_bounded_or_die((uint32_t)Q);
     g.c[t] = 1;
     g.d = t;
     if (g.c[0] == 0)
@@ -1079,7 +1080,8 @@ int main(int argc, char **argv) {
       printf("  m=1..%d, t=3..%d, w=0..min(5000,n)\n", MAXM, MAXT);
       printf("  mode 0: all error values 1; 1: one common unknown value in F3; "
              "2: independent values 1 or 2\n");
-      printf("  --n N          locator count (default min(3^m,%d))\n", MAXN);
+      printf("  --p P          prime characteristic (default 3)\n");
+      printf("  --n N          locator count (default min(p^m,%d))\n", MAXN);
       printf("  --wild-power 2 use s mod g^2 then lift to g^3; 3 use direct "
              "syndrome mod g^3\n");
       printf("  --gtype 0      random squarefree g (default); 1 irreducible g "
@@ -1104,6 +1106,14 @@ int main(int argc, char **argv) {
           "      The decoder works with the corresponding g(x)^p modulus.\n");
       printf("      Claimed correction capability: floor(p*t/2).\n\n");
       return 0;
+    } else if (!strcmp(argv[i], "--p") && i + 1 < argc) {
+      char *end = NULL;
+      long value = strtol(argv[++i], &end, 10);
+      if (end == argv[i] || *end != '\0' || value < 2 || value > 60000) {
+        fprintf(stderr, "--p requires an integer prime >= 2\n");
+        return 1;
+      }
+      p = (int)value;
     } else if (!strcmp(argv[i], "--n") && i + 1 < argc)
       nreq = atoi(argv[++i]);
     else if (!strcmp(argv[i], "--wild-power") && i + 1 < argc)
@@ -1224,6 +1234,10 @@ int main(int argc, char **argv) {
             MAXD, needD, needD + 64);
     return 1;
   }
+  if (csprng_init() != 0) {
+    perror("CSPRNG initialization");
+    return 1;
+  }
   clock_t t0 = clock();
   init_field(m);
   NREQ = nreq;
@@ -1231,7 +1245,6 @@ int main(int argc, char **argv) {
     NREQ = (Q < MAXN ? Q : MAXN);
   if (NREQ > Q)
     NREQ = Q;
-  srand(12345);
 
   static int cand[MAXC][MAXN];
   static int e[MAXN];
@@ -1270,14 +1283,16 @@ int main(int argc, char **argv) {
       setup_root(g);
     }
     memset(e, 0, sizeof(int) * n);
-    int cnt = 0, a = 1 + rand() % (PR - 1);
+    int cnt = 0, a = 1 + (int)csprng_bounded_or_die((uint32_t)(PR - 1));
     if (mode == 0)
       a = 1;
     while (cnt < w) {
-      int i = rand() % n;
+      int i = (int)csprng_bounded_or_die((uint32_t)n);
       if (e[i])
         continue;
-      e[i] = (mode == 2) ? 1 + rand() % (PR - 1) : a;
+      e[i] = (mode == 2)
+                 ? 1 + (int)csprng_bounded_or_die((uint32_t)(PR - 1))
+                 : a;
       cnt++;
     }
     poly s = syndrome(e); // Niederreiter: 暗号文 s = H e
@@ -1354,5 +1369,6 @@ int main(int argc, char **argv) {
   printf("復号できた誤りベクトルの数の分布: 0個=%d 1個=%d 2個=%d 3個以上=%d\n",
          hist[0], hist[1], hist[2], hist[3]);
   printf("経過時間 %.2f 秒 (n=%d)\n", sec, n);
+  csprng_close();
   return 0;
 }
