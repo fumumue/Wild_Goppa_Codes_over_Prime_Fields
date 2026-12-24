@@ -1120,6 +1120,8 @@ int main(int argc, char **argv) {
       wild_power = atoi(argv[++i]);
     else if (!strcmp(argv[i], "--gtype") && i + 1 < argc)
       gtype = atoi(argv[++i]);
+    else if (!strcmp(argv[i], "--code") && i + 1 < argc)
+      gtype = atoi(argv[++i]);
     else if (!strcmp(argv[i], "--sign") && i + 1 < argc)
       SIGN = atoi(argv[++i]);
     else if (!strcmp(argv[i], "--show") && i + 1 < argc)
